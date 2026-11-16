@@ -833,7 +833,7 @@ function openOverlay(){ document.body.style.overflow = 'hidden'; document.getEle
 function closeOverlay(){ clearInterval(spinPreview.h); OV = null; stopTimer(); document.body.style.overflow = ''; document.getElementById('layer').innerHTML = ''; }
 function renderOverlay(){
   const ov = document.getElementById('ov'); if (!ov || !OV) return;
-  ov.innerHTML = OV.type === 'ex' ? exDetail(EXMAP[OV.id]) : OV.type === 'workout' ? viewWorkout() : OV.type === 'week' ? viewWeekCheck() : OV.type === 'recipe' ? viewRecipe(RECIPES.find(r => r.id === OV.id)) : OV.type === 'spinmake' ? viewSpinMake() : viewSummary();
+  ov.innerHTML = OV.type === 'ex' ? exDetail(EXMAP[OV.id]) : OV.type === 'workout' ? viewWorkout() : OV.type === 'week' ? viewWeekCheck() : OV.type === 'recipe' ? viewRecipe(RECIPES.find(r => r.id === OV.id)) : OV.type === 'spinmake' ? viewSpinMake() : OV.type === 'dreh' ? viewDreh() : viewSummary();
 }
 // Pausen- und Satz-Timer
 function startTimer(mode, secs, onDone){
@@ -882,6 +882,35 @@ async function saveFeel(){
 function findItem(id){ for (const k of DAYS) { const t = C.plan[k].find(x => x.id === id); if (t) return t; } return null; }
 
 // ---------- Ansichten Coach ----------
+// Coach: Dreh-Spickzettel Rücken-Reihe (alle Übungen auf einen Blick, nach Folgen oder nach Dreh-Stationen)
+function drehCard(){
+  const n = new Set(DREH_RUECKEN.folgen.flatMap(f => f.items.map(i => i[0]))).size;
+  return `<div class="card stack"><div class="label">Dreh · tenless</div><h2 style="margin:0">Rücken-Reihe</h2><div class="small muted">6 Folgen · ${n} Übungen zum Anschauen und Nachmachen – nur für dich sichtbar.</div><button class="btn" data-act="dreh">Alle Übungen ansehen</button></div>`;
+}
+function viewDreh(){
+  const D = DREH_RUECKEN, mode = OV.mode || 'folgen', F = OV.folge;
+  const where = {}; D.folgen.forEach((f, i) => f.items.forEach(it => { where[it[0]] = {folge: i + 1, it}; }));
+  const st = {}; D.stationen.forEach(s => s[3].forEach(id => { st[id] = s[0]; }));
+  const card = (id, nr, extra) => { const e = EXMAP[id], w = where[id]; if (!e) return ''; const lv = muscleLevels([id]);
+    return `<div class="card drehex"><div class="drehanim">${exMedia(e, lv)}</div><div class="stack" style="gap:6px;min-width:0">
+    <div class="row between" style="gap:8px;align-items:flex-start"><h3 style="margin:0">${nr}. ${esc(e.name)}</h3>${extra}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip kraft">${esc(w.it[1])}</span><span class="chip">🎥 ${esc(w.it[2])}</span><span class="chip">Station ${st[id] || '–'}</span></div>
+    <ol class="steps" style="margin:2px 0 0">${e.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <div class="small"><b style="color:var(--tint)">Achte drauf:</b> ${esc(e.tip)}</div><div class="small muted"><b>Nicht:</b> ${esc(e.fehler)}</div>
+    <div class="small muted">Dreh: ${esc(w.it[3])}</div>
+    <button class="btn link" style="align-self:flex-start;padding:0" data-act="exinfo" data-id="${id}">Große Ansicht & Muskeln →</button></div></div>`; };
+  const folgen = D.folgen.map((f, i) => F != null && F !== i ? '' : `<div class="stack" style="gap:10px"><div class="drehhead"><div class="label">Folge ${i + 1}</div><h2 style="margin:0">${esc(f.name)}</h2><div class="small muted">${esc(f.sub)}</div></div>
+    <div class="card stack" style="gap:6px"><div class="label">Hook · in die Kamera</div><div><b>„${esc(f.hook)}“</b></div><div class="label" style="margin-top:6px">Schluss · in die Kamera</div><div>„${esc(f.schluss)}“</div>${f.hinweis ? `<div class="small" style="color:var(--warm)">${esc(f.hinweis)}</div>` : ''}</div>
+    ${f.items.map((it, k) => card(it[0], k + 1, '')).join('')}</div>`).join('');
+  const stationen = D.stationen.map(([k, name, setup, ids]) => `<div class="stack" style="gap:10px"><div class="drehhead"><div class="label">Station ${k}</div><h2 style="margin:0">${esc(name)}</h2><div class="small muted">${esc(setup)} · ${ids.length} Übungen</div></div>
+    ${ids.map((id, j) => card(id, j + 1, `<span class="chip">Folge ${where[id].folge}</span>`)).join('')}</div>`).join('');
+  return `<div class="wrap stack"><div class="top"><button class="btn ghost" data-act="closeov">← Zurück</button><span class="chip">nur Coach</span></div>
+  <div><div class="label">Dreh-Spickzettel</div><h1 style="margin:0">Rücken-Reihe</h1><div class="small muted">Jede Übung als Bewegung – einmal ansehen, dann sauber nachmachen.</div></div>
+  <div class="seg"><button data-act="drehmode" data-id="folgen" aria-pressed="${mode === 'folgen'}">Nach Folgen</button><button data-act="drehmode" data-id="stationen" aria-pressed="${mode === 'stationen'}">Nach Stationen</button></div>
+  ${mode === 'folgen' ? `<div class="drehchips"><button class="chip${F == null ? ' on' : ''}" data-act="drehfolge" data-id="">Alle</button>${D.folgen.map((f, i) => `<button class="chip${F === i ? ' on' : ''}" data-act="drehfolge" data-id="${i}">${i + 1} · ${esc(f.name)}</button>`).join('')}</div>` : `<div class="card stack" style="gap:6px"><div class="label">So spart ihr Zeit</div><div class="small">Station für Station drehen statt Folge für Folge – so wird das Stativ nur 3× umgebaut.</div></div>`}
+  ${mode === 'folgen' ? folgen : stationen}
+  <div class="card stack" style="gap:6px"><div class="label">Für ein hochwertiges Video</div><ul class="steps" style="margin:0">${D.regeln.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div></div>`;
+}
 function viewCoach(){
   if (coachSel) return viewCoachEdit(roster.find(c => c.p.id === coachSel));
   const pending = roster.filter(c => c.p.role === 'pending'), active = roster.filter(c => c.p.role === 'client');
@@ -891,6 +920,7 @@ function viewCoach(){
   ${active.length ? (() => { const n = {rot: 0, gelb: 0, gruen: 0}; active.forEach(c => n[ampel(c).lvl]++); return `<div class="ampelsum"><span><i class="adot rot"></i><b>${n.rot}</b> brauchen dich</span><span><i class="adot gelb"></i><b>${n.gelb}</b> im Blick</span><span><i class="adot gruen"></i><b>${n.gruen}</b> laufen</span></div>`; })() : ''}
   ${active.map(c => { const r = weekRate(c), {pct} = goalPct(c), am = ampel(c); return `<button class="pick" data-act="coachsel" data-id="${c.p.id}"><span class="avatar" style="position:relative">${esc((c.p.name||'?')[0].toUpperCase())}<i class="adot ${am.lvl} onav" aria-hidden="true"></i></span><span class="t-body"><b>${esc(c.p.name)}${c.p.age?', '+c.p.age:''}</b> <span class="chip">${esc(c.p.type_label)}</span><span class="ampelwhy ${am.lvl}">${esc(am.why.join(' · '))}</span><span class="small muted" style="display:block;margin-top:4px">Diese Woche ${r}% · ${weekMinutes(c)} Min · Ziel ${pct}%${(() => { const f = [...(c.history || [])].reverse().find(h => h.details.feel); return f ? ` · zuletzt ${moodOf(f.details.feel.mood)}${f.details.feel.rpe ? ' ' + f.details.feel.rpe + '/10' : ''}` : ''; })()}</span><span class="bar" style="display:block;margin-top:8px;height:8px"><span style="width:${r}%;${r<50?'background:var(--warm)':''}"></span></span></span></button>`; }).join('') || (pending.length ? '' : `<div class="card stack"><h2>Noch keine Kunden</h2><p class="muted" style="margin:0">Schick deinen Kunden den Link zur App. Mit Einladungscode sind sie sofort freigeschaltet, sonst erscheinen sie hier unter „Neue Anmeldungen“.</p></div>`)}
   ${myTrainingCard()}
+  ${drehCard()}
   <div class="card stack"><div class="label">Einladungscodes</div><p class="small muted" style="margin:0">Wer bei der Registrierung einen aktiven Code eingibt, ist sofort freigeschaltet.</p>${codes.map(k => `<form class="row" data-form="code" data-id="${k.id}" style="flex-wrap:wrap"><label class="field" style="min-width:120px"><span class="small muted">${esc(k.type_label)}</span><input id="code-${k.id}" value="${esc(k.code)}" required maxlength="30" autocapitalize="characters"></label><button class="btn" style="align-self:flex-end">Speichern</button><button type="button" class="btn ghost" style="align-self:flex-end" data-act="codeactive" data-id="${k.id}">${k.active ? 'Aktiv' : 'Aus'}</button></form>`).join('')}</div>
   <div class="card stack"><div class="label">Dein eigener 360°-Körper</div>${spinView(me.id, true) || spinInvite(me.id, true)}<p class="small muted" style="margin:0">So sehen es deine Kunden unter „Körper“ – gut zum Vorführen.</p></div>
   <div class="card stack"><div class="label">Link für Kunden</div><div style="word-break:break-all"><b>${esc(location.origin + location.pathname)}</b></div><button class="btn ghost" data-act="copylink">Link kopieren</button></div>
@@ -999,6 +1029,9 @@ document.addEventListener('click', async e => {
     if (a === 'endpreview') { preview = false; C = null; closeOverlay(); render(); scrollTo(0,0); return; }
     if (preview && ['toggle','finish','quickdone','delextra','feelsave','dc','dcwater','wksave','eat','eatdel','eatrecipe'].includes(a)) { toast('Vorschau: hier wird nichts gespeichert'); return; }
     // Vollbild
+    if (a === 'dreh') { OV = {type: 'dreh', mode: 'folgen', folge: null}; openOverlay(); return; }
+    if (a === 'drehmode') { OV.mode = id; renderOverlay(); document.getElementById('ov').scrollTop = 0; return; }
+    if (a === 'drehfolge') { OV.folge = id === '' ? null : +id; renderOverlay(); return; }
     if (a === 'openex') { OV = {type:'ex', id}; openOverlay(); return; }
     if (a === 'extab') { OV.tab = id; renderOverlay(); return; }
     if (a === 'exinfo') { OV.back = {...OV}; const back = OV.back; OV = {type:'ex', id, back}; renderOverlay(); document.getElementById('ov').scrollTop = 0; return; }

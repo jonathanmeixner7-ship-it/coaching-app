@@ -7,7 +7,7 @@ const ANIM = (() => {
   const L = {torso: 58, neck: 8, head: 12, ua: 30, fa: 27, th: 42, sh: 40, ft: 13};
   const R = Math.PI / 180;
   const dir = a => [Math.sin(a * R), -Math.cos(a * R)];
-  const STAND = {hip: [0, -86], lean: 3, curve: 0, tilt: 0, an: [4, -6], af: [-4, -6], hn: [9, -90], hf: [1, -90], fn: 90, ff: 90, kn: -1, kf: -1, en: 1, ef: 1};
+  const STAND = {hip: [0, -86], lean: 3, curve: 0, tilt: 0, an: [4, -6], af: [-4, -6], hn: [9, -90], hf: [1, -90], fn: 90, ff: 90, kn: -1, kf: -1, en: 1, ef: 1, hx: 0, hy: 0};
 
   function ik(r, t, l1, l2, sign){
     const dx = t[0] - r[0], dy = t[1] - r[1];
@@ -19,8 +19,8 @@ const ANIM = (() => {
   }
   function solve(p){
     const hip = p.hip, d = dir(p.lean), sh = [hip[0] + d[0]*L.torso, hip[1] + d[1]*L.torso];
-    const hd = dir(p.lean + p.tilt), head = [sh[0] + hd[0]*(L.neck + L.head), sh[1] + hd[1]*(L.neck + L.head)];
-    const neck = [sh[0] + hd[0]*L.neck, sh[1] + hd[1]*L.neck];
+    const hd = dir(p.lean + p.tilt), head = [sh[0] + hd[0]*(L.neck + L.head) + (p.hx || 0), sh[1] + hd[1]*(L.neck + L.head) + (p.hy || 0)];
+    const neck = [sh[0] + hd[0]*L.neck + (p.hx || 0)*.5, sh[1] + hd[1]*L.neck + (p.hy || 0)*.5];
     const perp = [Math.cos(p.lean*R), Math.sin(p.lean*R)], mid = [(hip[0]+sh[0])/2 + perp[0]*p.curve, (hip[1]+sh[1])/2 + perp[1]*p.curve];
     const hand = h => p.rel ? [sh[0] + h[0], sh[1] + h[1]] : h;
     const [kN, aN] = ik(hip, p.an, L.th, L.sh, p.kn), [kF, aF] = ik(hip, p.af, L.th, L.sh, p.kf);
@@ -50,7 +50,8 @@ const ANIM = (() => {
     benchRow: '<g class="prop"><rect x="34" y="-62" width="62" height="8" rx="3"/><rect x="62" y="-54" width="6" height="54"/></g>',
     legpress: '<g class="prop"><rect x="-86" y="-38" width="56" height="7" rx="3" transform="rotate(-38 -58 -34)"/><rect x="-62" y="-31" width="6" height="31"/></g>',
     bike: '<g class="prop prop-line"><circle cx="-44" cy="-22" r="22"/><circle cx="66" cy="-22" r="22"/><path d="M-44,-22 L14,-34 L-24,-84 M14,-34 L48,-104 L66,-22 M-34,-86 L-14,-86 M40,-114 L54,-116"/></g>',
-    mat: '<rect class="prop" x="-98" y="-3" width="196" height="3" rx="1.5"/>'
+    mat: '<rect class="prop" x="-98" y="-3" width="196" height="3" rx="1.5"/>',
+    door: '<rect class="prop" x="9" y="-190" width="7" height="190"/>'
   };
   const M = {
     squat: {frames: [P({}), P(squatB)]},
@@ -89,6 +90,36 @@ const ANIM = (() => {
     nordic: {frames: [P(walkF(1)), P(walkM(1)), P(walkF(0)), P(walkM(0))], loop: true, dur: .5, poles: true},
     bike: {frames: [P(pedal(0)), P(pedal(1)), P(pedal(2)), P(pedal(3))], loop: true, dur: .32, props: [prop.bike], linear: true}
   };
+
+  // ---------- Rücken-Reihe (16.11.2026): eigene Bewegungen statt geliehener ----------
+  const sit = {hip: [-42, -54], lean: 0, an: [0, -6], af: [-4, -6], kn: -1, kf: -1, hn: [-18, -60], hf: [-22, -60], en: 1, ef: 1};
+  const sup = {hip: [10, -13], lean: -90, an: [44, -6], af: [40, -6], kn: -1, kf: -1, hn: [2, -5], hf: [-2, -5], en: -1, ef: -1};
+  const prone = {hip: [-6, -11], lean: 90, an: [-88, -6], af: [-86, -6], fn: -90, ff: -90, kn: 1, kf: 1, hn: [100, -7], hf: [98, -7], en: -1, ef: -1, tilt: 6};
+  const quad2 = {...quad, hn: [27, -6], hf: [24, -6]};
+  Object.assign(M, {
+    sitCatCow: {frames: [P({...sit, lean: -3, curve: 7, tilt: -20}), P({...sit, lean: 16, curve: -10, tilt: 38, hn: [-6, -60], hf: [-10, -60]})], props: [prop.chair], dur: 1.6},
+    sitRotate: {frames: [P({...sit, rel: true, hn: [14, 12], hf: [12, 12], en: 1, ef: 1}), P({...sit, rel: true, hn: [-2, 16], hf: [20, 10], en: 1, ef: 1, tilt: -4})], props: [prop.chair], dur: 1.5},
+    chinTuck: {frames: [P({...sit, hx: 7, tilt: 4}), P({...sit, hx: -5, tilt: -2})], props: [prop.chair], dur: 1},
+    neckSide: {frames: [P({...sit, rel: true, hn: [-4, 54], hf: [16, 50]}), P({...sit, rel: true, hn: [-4, 54], hf: [2, -30], ef: -1, hy: 5, hx: -2, tilt: 6})], props: [prop.chair], dur: 1.8},
+    nerveGlide: {frames: [P({...sit, tilt: 32, curve: -4}), P({...sit, an: [38, -50], fn: 170, tilt: -18})], props: [prop.chair], dur: 1.3},
+    hipFlexStand: {frames: [P({hip: [0, -84], an: [26, -6], af: [-34, -6], ff: 40, hn: [8, -88], hf: [2, -88]}), P({hip: [8, -72], lean: -6, an: [26, -6], af: [-38, -6], ff: 30, kf: -1, hn: [12, -186], hf: [2, -80], en: -1})], dur: 1.6},
+    backExt: {frames: [P({rel: true, hn: [-14, 50], hf: [-18, 50], en: -1, ef: -1}), P({hip: [8, -86], lean: -16, tilt: 4, rel: true, hn: [-12, 48], hf: [-16, 48], en: -1, ef: -1})], dur: 1.4},
+    wallAngel: {frames: [P({hip: [-44, -86], lean: 0, an: [-30, -6], af: [-34, -6], rel: true, hn: [-3, -24], hf: [-5, -24], en: -1, ef: -1}), P({hip: [-44, -86], lean: 0, an: [-30, -6], af: [-34, -6], rel: true, hn: [-2, -56], hf: [-4, -56], en: -1, ef: -1})], props: [prop.wallL], dur: 1.5},
+    doorStretch: {frames: [P({hip: [-6, -86], an: [-2, -6], af: [-10, -6], hn: [12, -140], hf: [4, -90], en: -1}), P({hip: [40, -84], lean: 4, an: [58, -6], af: [22, -6], ff: 60, hn: [12, -140], hf: [48, -90], en: -1})], props: [prop.door], dur: 1.8},
+    extRot: {frames: [P({rel: true, hn: [26, 30], hf: [24, 30], en: 1, ef: 1}), P({rel: true, hn: [9, 30], hf: [7, 30], en: 1, ef: 1})], bandBetween: true, dur: 1.1},
+    scapPush: {frames: [P({hip: [-6, -84], lean: 24, an: [-16, -6], af: [-20, -6], hn: [64, -128], hf: [64, -124], en: 1, ef: 1, curve: 4}), P({hip: [-10, -85], lean: 23, an: [-16, -6], af: [-20, -6], hn: [64, -128], hf: [64, -124], en: 1, ef: 1, curve: -6})], props: [prop.wallR], dur: 1},
+    pelvicTilt: {frames: [P({...sup, curve: -1}), P({...sup, hip: [10, -15], curve: 7})], props: [prop.mat], dur: 1.6},
+    bellyBreath: {frames: [P({...sup, hn: [-14, -27], hf: [-18, -27], en: 1, ef: 1}), P({...sup, curve: 4, hn: [-14, -31], hf: [-18, -31], en: 1, ef: 1})], props: [prop.mat], dur: 2.2},
+    kneeSway: {frames: [P({...sup, an: [44, -6], af: [40, -6]}), P({...sup, an: [54, -6], af: [50, -6]})], props: [prop.mat], dur: 1.6},
+    kneeHug: {frames: [P({...sup, an: [24, -40], af: [20, -40], kn: 1, kf: 1, hn: [16, -38], hf: [12, -38]}), P({...sup, hip: [12, -15], an: [18, -48], af: [14, -48], kn: 1, kf: 1, hn: [10, -44], hf: [6, -44], tilt: -8})], props: [prop.mat], dur: 1.4},
+    heelTap: {frames: [P({...sup, an: [50, -54], af: [46, -54], fn: 0, ff: 0}), P({...sup, an: [50, -6], af: [46, -54], fn: 90, ff: 0})], props: [prop.mat], dur: 1.2},
+    sphinx: {frames: [P({...prone, lean: 82, hn: [84, -5], hf: [80, -5], en: -1, ef: -1}), P({...prone, lean: 68, tilt: -6, hn: [84, -5], hf: [80, -5], en: 1, ef: 1})], props: [prop.mat], dur: 1.4},
+    ytw: {frames: [P(prone), P({...prone, hn: [96, -26], hf: [94, -26], tilt: -4}), P(prone), P({...prone, hn: [56, -34], hf: [54, -32], en: 1, ef: 1, tilt: -4}), P(prone), P({...prone, hn: [60, -26], hf: [58, -26], en: 1, ef: 1, tilt: -4})], loop: true, dur: .7, props: [prop.mat]},
+    childPose: {frames: [P({...quad2, hn: [46, -6], hf: [42, -6]}), P({...quad2, hip: [-72, -22], lean: 92, curve: -6, tilt: 14, hn: [52, -5], hf: [48, -5], en: -1, ef: -1})], props: [prop.mat], dur: 1.8},
+    threadNeedle: {frames: [P({...quad2, hn: [34, -112], tilt: -28}), P({...quad2, hip: [-34, -46], hn: [-18, -8], tilt: 26, curve: -4})], props: [prop.mat], dur: 1.6},
+    worldStretch: {frames: [P({hip: [-12, -46], lean: 58, an: [40, -6], af: [-66, -6], ff: 10, kf: -1, hn: [44, -6], hf: [48, -6], en: 1, ef: 1, tilt: 10}), P({hip: [-12, -48], lean: 36, an: [40, -6], af: [-66, -6], ff: 10, kf: -1, hn: [34, -158], hf: [48, -6], en: -1, ef: 1, tilt: -24})], dur: 1.6},
+    hip9090: {frames: [P({hip: [-10, -12], lean: -14, an: [34, -6], af: [30, -6], kn: -1, kf: -1, hn: [-44, -4], hf: [-48, -4], en: 1, ef: 1}), P({hip: [-10, -12], lean: -14, an: [52, -6], af: [48, -6], hn: [-44, -4], hf: [-48, -4], en: 1, ef: 1})], props: [prop.mat], dur: 1.6}
+  });
 
   // ---------- Zeichnen ----------
   const seg = (a, b, w, cls) => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${w}"/>`;

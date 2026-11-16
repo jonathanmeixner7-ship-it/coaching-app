@@ -405,6 +405,14 @@ details.dp[open] .chev{transform:rotate(225deg) translateY(-2px)}
 .plabel b{font-family:var(--display);font-size:.9375rem;font-weight:700}
 .plabel.l{left:6px} .plabel.r{right:6px} .plabel.fat{left:6px}
 @media (prefers-reduced-motion:no-preference){.task,.bar span,.progress span,.setbtn{transition:background .2s,border-color .2s,width .4s,transform .12s}}
+.drehex{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
+.drehanim{background:var(--fill);border-radius:16px;padding:4px;position:sticky;top:8px}
+.drehanim svg{width:100%;height:auto}
+.drehhead{padding:10px 2px 0}
+.drehchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.drehchips .chip{border:0;white-space:nowrap;cursor:pointer}
+.drehchips .chip.on{background:var(--tint);color:#fff}
+@media (max-width:420px){.drehex{grid-template-columns:1fr}.drehanim{position:static;max-width:280px;margin:0 auto;width:100%}}
 </style>
 </head>
 <body>
@@ -413,10 +421,10 @@ details.dp[open] .chev{transform:rotate(225deg) translateY(-2px)}
 <div id="layer"></div>
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="body.js?v=59"></script>
-<script src="anim.js?v=59"></script>
-<script src="exercises.js?v=59"></script>
-<script src="nutrition.js?v=59"></script>
-<script src="app.js?v=59"></script>
+<script src="body.js?v=60"></script>
+<script src="anim.js?v=60"></script>
+<script src="exercises.js?v=60"></script>
+<script src="nutrition.js?v=60"></script>
+<script src="app.js?v=60"></script>
 </body>
 </html>
