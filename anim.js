@@ -121,6 +121,38 @@ const ANIM = (() => {
     hip9090: {frames: [P({hip: [-10, -12], lean: -14, an: [34, -6], af: [30, -6], kn: -1, kf: -1, hn: [-44, -4], hf: [-48, -4], en: 1, ef: 1}), P({hip: [-10, -12], lean: -14, an: [52, -6], af: [48, -6], hn: [-44, -4], hf: [-48, -4], en: 1, ef: 1})], props: [prop.mat], dur: 1.6}
   });
 
+  // ---------- Athletik (06.12.2026): Sprünge, Würfe, Calisthenics ----------
+  const pBox = '<rect class="prop" x="26" y="-42" width="62" height="42" rx="3"/>';
+  const pBar = '<g class="prop"><rect x="-40" y="-194" width="90" height="5" rx="2.5"/></g>';
+  const pDip = '<g class="prop"><rect x="-34" y="-92" width="80" height="5" rx="2.5"/><rect x="-30" y="-90" width="5" height="90"/><rect x="38" y="-90" width="5" height="90"/></g>';
+  const pPad = '<g class="prop"><rect x="-84" y="-26" width="12" height="20" rx="4"/><rect x="-80" y="-8" width="5" height="8"/></g>';
+  const crouch = {hip: [-24, -60], lean: 44, rel: true, hn: [-40, 34], hf: [-42, 34]};
+  const pistolB = {hip: [-22, -34], lean: 42, an: [0, -6], af: [58, -20], ff: 150, hn: [66, -82], hf: [62, -82], en: -1, ef: -1};
+  const pushTop = {hip: [-18, -42], lean: 68, an: [-96, -14], af: [-94, -14], fn: 10, ff: 10, hn: [40, -6], hf: [36, -6], en: -1, ef: -1, tilt: 6};
+  const rack = {rel: true, hn: [16, 2], hf: [14, 2], en: 1, ef: 1};
+  Object.assign(M, {
+    boxJump: {frames: [P({...crouch, hip: [-50, -60], an: [-26, -6], af: [-32, -6]}), P({hip: [4, -124], lean: 18, an: [18, -62], af: [12, -62], rel: true, hn: [36, -34], hf: [34, -34]}), P({hip: [42, -100], lean: 32, an: [60, -48], af: [54, -48], rel: true, hn: [44, 16], hf: [42, 16]}), P({hip: [56, -128], an: [60, -48], af: [52, -48], rel: true, hn: [6, 54], hf: [0, 54]})], loop: true, dur: .6, props: [pBox], scale: .85},
+    pogo: {frames: [P({hip: [0, -83], rel: true, hn: [20, 30], hf: [16, 30]}), P({hip: [0, -102], an: [4, -24], af: [-4, -24], fn: 35, ff: 35, rel: true, hn: [24, 22], hf: [20, 22]})], loop: true, dur: .28, scale: .9},
+    bound: {frames: [P({...crouch, hip: [-56, -62], an: [-38, -6], af: [-70, -24], ff: 40}), P({hip: [0, -104], lean: 16, an: [-30, -44], af: [34, -40], fn: 30, rel: true, hn: [36, 10], hf: [-30, 30]}), P({hip: [42, -62], lean: 40, an: [28, -26], af: [58, -6], fn: 40, rel: true, hn: [30, 30], hf: [-30, 30]}), P({hip: [0, -104], lean: 16, an: [-30, -40], af: [34, -44], rel: true, hn: [30, 20], hf: [-20, 34]})], loop: true, dur: .55, scale: .9},
+    slam: {frames: [P({hip: [0, -86], lean: -4, rel: true, hn: [10, -54], hf: [6, -54]}), P({hip: [-28, -58], lean: 52, hn: [42, -42], hf: [38, -42], en: -1, ef: -1})], ball: true, dur: .5, scale: .85},
+    rotThrow: {frames: [P({hip: [-10, -74], lean: 10, an: [22, -6], af: [-30, -6], rel: true, hn: [-24, 34], hf: [-18, 34]}), P({hip: [6, -80], lean: 12, an: [26, -6], af: [-30, -10], ff: 50, rel: true, hn: [54, 4], hf: [52, 6]})], ball: true, dur: .5, scale: .95},
+    frontSquat: {frames: [P(rack), P({...rack, hip: [-24, -46], lean: 24})], bar: true},
+    trapBar: {frames: [P({rel: true, hn: [2, 56], hf: [-2, 56]}), P({hip: [-28, -58], lean: 46, rel: true, hn: [-8, 56], hf: [-12, 56]})], dumbbell: true},
+    pushExpl: {frames: [P({...pushTop, hip: [-18, -24], lean: 80}), P({...pushTop, hip: [-18, -48], lean: 62, hn: [46, -20], hf: [42, -20]})], props: [prop.mat], dur: .5},
+    dips: {frames: [P({hip: [0, -92], lean: 6, an: [-26, -26], af: [-30, -26], fn: 10, ff: 10, hn: [4, -92], hf: [0, -92]}), P({hip: [-6, -64], lean: 22, an: [-40, -12], af: [-44, -12], fn: 10, ff: 10, hn: [4, -92], hf: [0, -92], en: 1, ef: 1})], props: [pDip], scale: .95},
+    slRdl: {frames: [P({rel: true, hn: [6, 56], hf: [2, 56]}), P({hip: [-8, -84], lean: 76, an: [4, -6], af: [-86, -92], ff: 0, rel: true, hn: [0, 56], hf: [4, 54]})], dumbbell: 'near'},
+    hangRaise: {frames: [P({hip: [0, -82], lean: 2, an: [2, -4], af: [-2, -4], fn: 40, ff: 40, hn: [4, -191], hf: [0, -191]}), P({hip: [-8, -84], lean: -14, an: [68, -100], af: [64, -98], fn: 150, ff: 150, hn: [4, -191], hf: [0, -191]})], props: [pBar], scale: .85},
+    pistol: {frames: [P({af: [24, -18], ff: 110, hn: [44, -130], hf: [40, -130]}), P(pistolB)], dur: 1.4},
+    ringRow: {frames: [P({hip: [-12, -56], lean: -62, an: [64, -8], af: [60, -8], fn: 140, ff: 140, rel: true, hn: [10, -55], hf: [8, -55], en: 1, ef: 1}), P({hip: [-14, -70], lean: -50, an: [64, -8], af: [60, -8], fn: 140, ff: 140, rel: true, hn: [12, -14], hf: [10, -14], en: 1, ef: 1})], cable: true},
+    handstand: {frames: [P({hip: [0, -119], lean: 180, an: [1, -198], af: [-5, -198], fn: 180, ff: 180, hn: [2, -5], hf: [-2, -5], tilt: -10}), P({hip: [3, -119], lean: 179, an: [7, -198], af: [-1, -198], fn: 180, ff: 180, hn: [2, -5], hf: [-2, -5], tilt: -10})], dur: 1.5, scale: .84},
+    nordicCurl: {frames: [P({hip: [-38, -48], lean: 2, an: [-78, -8], af: [-76, -8], fn: 180, ff: 180, rel: true, hn: [18, 14], hf: [16, 14]}), P({hip: [-12, -38], lean: 56, an: [-78, -8], af: [-76, -8], fn: 180, ff: 180, rel: true, hn: [24, 22], hf: [22, 22]})], props: [prop.mat, pPad], dur: 1.8},
+    farmer: {frames: [0, 1, 2, 3].map(i => P({...(i % 2 ? walkM(i < 2 ? 1 : 0) : walkF(i < 2 ? 1 : 0)), lean: 2, rel: true, hn: [4, 56], hf: [0, 56]})), loop: true, dur: .45, dumbbell: true},
+    run: {frames: [P({hip: [0, -92], lean: 12, an: [32, -22], af: [-46, -44], ff: 0, rel: true, hn: [-24, 24], hf: [30, 10]}), P({hip: [0, -84], lean: 12, an: [2, -6], af: [-22, -46], ff: 10, rel: true, hn: [4, 34], hf: [6, 34]}), P({hip: [0, -92], lean: 12, an: [-46, -44], af: [32, -22], fn: 0, rel: true, hn: [30, 10], hf: [-24, 24]}), P({hip: [0, -84], lean: 12, an: [-22, -46], af: [2, -6], fn: 10, rel: true, hn: [6, 34], hf: [4, 34]})], loop: true, dur: .22},
+    tke: {frames: [P({hip: [-4, -78], lean: 6, an: [4, -6], af: [-12, -6]}), P({hip: [0, -86], an: [4, -6], af: [-12, -6]})], kneeBand: true},
+    ankleRock: {frames: [P({hip: [-18, -48], lean: 4, an: [22, -6], af: [-66, -8], kf: -1, ff: 200, hn: [26, -56], hf: [22, -56]}), P({hip: [-4, -46], lean: 10, an: [22, -6], af: [-62, -8], kf: -1, ff: 200, hn: [40, -54], hf: [36, -54]})], props: [prop.mat], dur: 1.2},
+    foamRoll: {frames: [P({hip: [-40, -22], lean: -28, an: [38, -20], af: [34, -20], fn: 150, ff: 150, hn: [-88, -5], hf: [-92, -5], en: 1, ef: 1}), P({hip: [-24, -22], lean: -34, an: [54, -20], af: [50, -20], fn: 150, ff: 150, hn: [-88, -5], hf: [-92, -5], en: 1, ef: 1})], props: [prop.mat, '<circle class="prop" cx="22" cy="-9" r="9"/>'], dur: 1.2}
+  });
+
   // ---------- Zeichnen ----------
   const seg = (a, b, w, cls) => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${w}"/>`;
   function zones(levels){
@@ -184,6 +216,8 @@ const ANIM = (() => {
     if (mv.bar) out += `<rect class="weight" x="${f1(s.hN[0]-4.5)}" y="${f1(s.hN[1]-4.5)}" width="9" height="9" rx="2"/>`;
     if (mv.band === 'floor') out += seg(s.hN, [s.aN[0] + 4, -2], 2.5, 'band');
     else if (mv.band) out += seg(s.hN, mv.band, 2.5, 'band');
+    if (mv.ball) out += `<circle class="weight" cx="${f1(s.hN[0]+5)}" cy="${f1(s.hN[1])}" r="11"/>`;
+    if (mv.kneeBand) out += seg(s.kN, [98, s.kN[1]], 3, 'band');
     if (mv.bandBetween) out += seg(s.hN, s.hF, 2.5, 'band');
     if (mv.cable) out += seg(s.hN, [s.hN[0] + 2, -190], 2, 'band');
     if (mv.poles) out += seg(s.hN, [s.hN[0] - 30, -1], 2.5, 'pole');
@@ -202,7 +236,8 @@ const ANIM = (() => {
   }
   function frameSVG(name, levels, time, g){
     const mv = M[name] || M.squat;
-    return `<ellipse class="shadow" cx="0" cy="0" rx="70" ry="5"/><g class="props">${(mv.props || []).join('')}</g><line class="ground" x1="-100" y1="0" x2="100" y2="0"/><g class="fig">${figure(poseAt(mv, time), zones(levels), mv, g === 'w' ? 'w' : 'm')}</g>`;
+    const sc = mv.scale ? ` transform="scale(${mv.scale})"` : '';   // hohe Bewegungen (Handstand, Sprung, Hang) etwas kleiner
+    return `<ellipse class="shadow" cx="0" cy="0" rx="70" ry="5"/><g class="props"${sc}>${(mv.props || []).join('')}</g><line class="ground" x1="-100" y1="0" x2="100" y2="0"/><g class="fig"${sc}>${figure(poseAt(mv, time), zones(levels), mv, g === 'w' ? 'w' : 'm')}</g>`;
   }
   function svg(name, levels, g){
     const lv = JSON.stringify(levels || {}).replace(/"/g, '&quot;');

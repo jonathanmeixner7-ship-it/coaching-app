@@ -55,7 +55,7 @@ function gearOf(e){
 function alternatives(e, skip){
   // erst Übungen vom selben Ort (Studio bleibt Studio, Zuhause bleibt Zuhause), nur wenn zu wenige da sind auch die anderen
   const sameOrt = x => x.ort === 'beides' || e.ort === 'beides' || x.ort === e.ort;
-  const all = EX.filter(x => x.id !== e.id && x.id !== 'ems' && !skip.includes(x.id) && x.kat === e.kat && x.ort !== 'draussen' && x.m.some(k => e.m.includes(k)))
+  const all = EX.filter(x => x.id !== e.id && x.id !== 'ems' && (!x.ath || e.ath) && !skip.includes(x.id) && x.kat === e.kat && x.ort !== 'draussen' && x.m.some(k => e.m.includes(k)))
     .map(x => ({x, sc: (x.m[0] === e.m[0] ? 4 : 0) + x.m.filter(k => e.m.includes(k)).length * 2 + x.s.filter(k => e.s.includes(k)).length + (x.ort === e.ort ? 2 : 0)}))
     .sort((a, b) => b.sc - a.sc).map(a => a.x);
   const first = all.filter(sameOrt);
@@ -542,12 +542,19 @@ const BLOCKS = [{name: 'November-Block', start: '2026-11-02', weeks: [
   ['W2', 'Volle Fahrt', 'Alle Sätze, 2 Wdh. in Reserve. Obere Wdh.-Grenze in allen Sätzen geschafft → nächstes Mal mehr Gewicht.'],
   ['W3', 'Härter', '1 Wdh. in Reserve. Letzter Satz der Isolationsübungen bis zum Versagen + Teilwiederholungen in der Dehnung.'],
   ['W4', 'Peak', '+1 Satz bei Übung 1, 0–1 Wdh. in Reserve. Drop-Satz am Ende der Isolationsübungen. Kreuzheben, Swings, Get-Up nie bis zum Versagen.'],
-  ['Entl.', 'Durchatmen', 'Halbe Sätze, 4 Wdh. in Reserve. Danach neuer Block.']]}];
+  ['Entl.', 'Durchatmen', 'Halbe Sätze, 4 Wdh. in Reserve. Danach neuer Block.']]},
+  {name: 'Athletik-Block', start: '2026-12-07', weeks: [
+  ['Start', 'Startgewichte finden', 'Sauber und ohne Hektik. Gewichte und Wdh. eintragen, damit du nächste Woche darauf aufbaust.'],
+  ['W1', 'Etwas mehr', 'Kraftübungen: etwas mehr Gewicht oder eine Wiederholung mehr als letzte Woche.'],
+  ['W2', 'Dranbleiben', 'Kraftübungen weiter steigern. Calisthenics: schwierigere Variante statt mehr Wiederholungen.'],
+  ['W3', 'Stärker', 'Wieder etwas mehr Gewicht oder eine Wiederholung. Sprünge und Würfe immer frisch und schnell.'],
+  ['W4', 'Stärkste Woche', 'Noch einmal steigern, aber nur mit sauberer Technik.'],
+  ['Entl.', 'Leichtere Woche', 'Halbe Sätze und leichtere Gewichte. Danach startet der nächste Block.']]}];
 const blockMon = (b, i) => iso(addDays(new Date(b.start + 'T12:00'), 7 * i));
 function activeBlock(c){
   const t = iso(today());
-  const b = BLOCKS.find(b => t >= b.start && t < blockMon(b, b.weeks.length));
-  if (!b || !DAYS.some(k => c.plan[k].some(x => (x.note || '').includes(b.name)))) return null;
+  const b = BLOCKS.find(b => t >= b.start && t < blockMon(b, b.weeks.length) && DAYS.some(k => c.plan[k].some(x => (x.note || '').includes(b.name))));
+  if (!b) return null;
   return {b, i: b.weeks.findIndex((w, i) => t >= blockMon(b, i) && t < blockMon(b, i + 1))};
 }
 function blockCard(c){
@@ -608,7 +615,8 @@ function viewWoche(c){
 }
 function viewUebungen(c){
   const FILTERS = [['alle','Alle'],['zuhause','Zuhause'],['studio','Studio'],['mobility','Beweglichkeit'],['ausdauer','Ausdauer']];
-  const list = EX.filter(e => e.id !== 'ems').filter(e => exFilter === 'alle' ? true : exFilter === 'mobility' || exFilter === 'ausdauer' ? e.kat === exFilter : e.ort === exFilter || e.ort === 'beides')
+  const hasAth = DAYS.some(k => c.plan[k].some(t => t.exercises.some(x => EXMAP[x.ex] && EXMAP[x.ex].ath)));   // Sprünge, Handstand usw. nur für Athletik-Kunden
+  const list = EX.filter(e => e.id !== 'ems' && (hasAth || !e.ath)).filter(e => exFilter === 'alle' ? true : exFilter === 'mobility' || exFilter === 'ausdauer' ? e.kat === exFilter : e.ort === exFilter || e.ort === 'beides')
                  .filter(e => !muscleSel || e.m.includes(muscleSel) || e.s.includes(muscleSel));
   const lv = muscleSel ? {[muscleSel]: 1} : {};
   const gears = muscleSel ? GEAR.filter(([k]) => list.some(e => gearOf(e).includes(k))) : [];
@@ -624,8 +632,8 @@ function viewUebungen(c){
   ${picks.length ? `<div class="card hi stack" style="gap:10px"><div class="row between"><div><div class="label" style="color:var(--tint)">Dein Training</div><b>${picks.length} ${picks.length === 1 ? 'Übung' : 'Übungen'} ausgewählt</b></div><button class="btn ghost" style="min-height:38px;padding:6px 12px" data-act="pickclear">Leeren</button></div><div class="small muted">${picks.map(id => esc(EXMAP[id].name)).join(' · ')}</div><button class="btn" data-act="pickstart">Training starten</button></div>` : ''}
   <div class="section"><h2>Für zuhause</h2><span class="small muted">${ROUTINES.filter(r => r.ort === 'zuhause' && !r.nurCoach).length} Programme</span></div>
   <div class="routines">${ROUTINES.filter(r => r.ort === 'zuhause' && !r.nurCoach).map(routineCard).join('')}</div>
-  <div class="section"><h2>Mit Kettlebell</h2><span class="small muted">${ROUTINES.filter(r => r.ort === 'kettlebell').length} Programm</span></div>
-  <div class="routines">${ROUTINES.filter(r => r.ort === 'kettlebell').map(routineCard).join('')}</div>
+  <div class="section"><h2>Mit Kettlebell</h2><span class="small muted">${ROUTINES.filter(r => r.ort === 'kettlebell' && !r.nurCoach).length} Programm</span></div>
+  <div class="routines">${ROUTINES.filter(r => r.ort === 'kettlebell' && !r.nurCoach).map(routineCard).join('')}</div>
   <div class="section"><h2>Im Studio</h2><span class="small muted">${ROUTINES.filter(r => r.ort === 'studio' && !r.nurCoach).length} Programme</span></div>
   <div class="routines">${ROUTINES.filter(r => r.ort === 'studio' && !r.nurCoach).map(routineCard).join('')}</div>
   <div class="section"><h2>Alle Übungen</h2><span class="small muted">${list.length}</span></div>
