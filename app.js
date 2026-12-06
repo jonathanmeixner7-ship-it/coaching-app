@@ -154,6 +154,27 @@ function celebrate(){
   (function f(t){ const k = (t - t0) / 1800; ctx.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += 1.1; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.a += p.s; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r/2, -p.r/4, p.r, p.r/2); ctx.restore(); }); if (k < 1) requestAnimationFrame(f); else cv.remove(); })(t0);
 }
 const MOODS = [['top','💪','Top'],['gut','🙂','Gut'],['ok','😐','Okay'],['muede','😮‍💨','Müde'],['schmerz','🤕','Schmerz']];
+// Beobachtete Körperstelle (profiles.watch, z. B. „Rechtes Knie“): Frage nach jedem Training, Auswertung pro Übung
+const JOINT = [['ok','🟢','Okay'],['zieht','🟡','Leichtes Ziehen'],['schmerz','🔴','Schmerzen']];
+const jointOf = f => f && f.joint ? `${JOINT.find(j => j[0] === f.joint)[1]} ${esc(f.part || '')}: ${JOINT.find(j => j[0] === f.joint)[2]}` : '';
+const jointHist = c => c.p.watch ? (c.history || []).filter(h => h.details.feel && h.details.feel.joint && h.details.feel.part === c.p.watch) : [];
+const LEGS = ['po','oberschenkel_vorne','oberschenkel_hinten','waden'];
+const legSpot = w => /knie|wade|fuß|fuss|sprunggelenk|achill|hüft|schenkel|schienbein|bein/i.test(w || '');   // dann zählen nur Bein-Übungen (Dips stören beim Knie nur die Liste)
+function jointStats(c){
+  const by = {}, leg = legSpot(c.p.watch);
+  for (const h of jointHist(c)) for (const ex of new Set((h.details.sets || []).filter(x => x.done && EXMAP[x.ex] && (!leg || EXMAP[x.ex].m.some(k => LEGS.includes(k)))).map(x => x.ex))) { const b = by[ex] ||= {ex, n: 0, bad: 0}; b.n++; if (h.details.feel.joint !== 'ok') b.bad++; }
+  return Object.values(by).filter(b => b.n >= 3 && b.bad).sort((a, b) => b.bad / b.n - a.bad / a.n || b.n - a.n).slice(0, 6);   // erst ab 3 Trainings aussagekräftig
+}
+function jointCard(c){
+  if (!c.p.watch) return '';
+  const h = jointHist(c), bad = h.filter(x => x.details.feel.joint !== 'ok').length, st = jointStats(c);
+  return `<div class="section"><h2>${esc(c.p.watch)}</h2></div><div class="card stack jointcard">${!h.length ? '<p class="small muted" style="margin:0">Nach jedem Training kommt die Frage, wie es sich angefühlt hat. Hier steht dann, bei welchen Übungen es öfter zieht.</p>' : `
+  <div><b>${h.length - bad} von ${h.length}</b> Trainings ohne Beschwerden</div>
+  <div class="jdots">${h.slice(-14).map(x => `<span class="jd" title="${esc(x.title)}"><i class="${x.details.feel.joint}"></i>${shortDate(x.day)}</span>`).join('')}</div>
+  <div class="small muted">Grün = okay, Gelb = leichtes Ziehen, Rot = Schmerzen</div>
+  ${st.length ? `<div class="label">Beschwerden in Trainings mit …${legSpot(c.p.watch) ? ' (nur Bein-Übungen)' : ''}</div>${st.map(b => `<div><div class="row between"><span>${esc(EXMAP[b.ex].name)}</span><span class="small muted" style="white-space:nowrap">${b.bad} von ${b.n}</span></div><div class="jbar"><span style="width:${Math.round(b.bad / b.n * 100)}%"></span></div></div>`).join('')}<div class="small muted">Nur ein Hinweis, kein Beweis: Die Antwort gilt immer für das ganze Training, nicht für eine einzelne Übung. Zum Vergleich: insgesamt ${bad} von ${h.length}.</div>`
+    : `<div class="small muted">${bad ? 'Welche Übungen auffallen, siehst du, sobald eine Übung in mindestens 3 beantworteten Trainings vorkam.' : 'Bisher keine Beschwerden, weiter so.'}</div>`}`}</div>`;
+}
 const moodOf = k => (MOODS.find(m => m[0] === k) || [])[1] || '';
 // Übungen einer Einheit: eingetragene oder aus dem Titel erraten (EMS, Spaziergang, Rad …)
 function guessEx(t){ const s = t.title.toLowerCase(); if (t.kind === 'ems' || s.includes('ems')) return 'ems'; if (s.includes('nordic')) return 'nordic'; if (s.includes('spazier') || s.includes('schritte') || s.includes('walk')) return 'spaziergang'; if (s.includes('rad')) return 'radfahren'; if (s.includes('treppe')) return 'treppen'; return null; }
@@ -293,6 +314,8 @@ function ampel(c){
   else if (hasPlan && since >= 3) yellow.push(`seit ${since} Tagen nichts gemacht`);
   const pain = (c.history || []).find(h => h.details.feel && h.details.feel.mood === 'schmerz' && h.day >= iso(addDays(T, -7)));
   if (pain) red.push('meldet Schmerzen');
+  const jw = jointHist(c).filter(h => h.day >= iso(addDays(T, -7))).map(h => h.details.feel.joint);
+  if (jw.includes('schmerz')) red.push(c.p.watch + ': Schmerzen'); else if (jw.includes('zieht')) yellow.push(c.p.watch + ': leichtes Ziehen');
   const wk = c.checks.woche[monIso(T)] || c.checks.woche[monIso(addDays(T, -7))];
   if (wk && wk.zufrieden && wk.zufrieden <= 4) red.push(`Woche nur ${wk.zufrieden}/10`);
   if (wk && wk.wunsch) yellow.push('hat eine Frage an dich');
@@ -609,6 +632,7 @@ function viewWoche(c){
   ${strip(c)}
   <div class="card daylist">${wd.map(d => dayPreview(c, d)).join('')}</div>
   ${blockCard(c)}
+  ${jointCard(c)}
   ${diaryCard(c, true)}
   <div class="section"><h2>Muskeln diese Woche</h2></div><div class="card stack">${BODY.pair(mergeLevels(DAYS.flatMap(k => c.plan[k].map(itemMuscles))))}</div>
   </div>`;
@@ -790,6 +814,7 @@ function viewSummary(){
    <div class="rpe">${Array.from({length: 10}, (_, n) => `<button class="rpeb${S.feel.rpe === n+1 ? ' on' : ''}" data-act="feelrpe" data-id="${n+1}" aria-pressed="${S.feel.rpe === n+1}">${n+1}</button>`).join('')}</div>
    <div class="small muted">Wie fühlst du dich?</div>
    <div class="moods">${MOODS.map(([k, e, l]) => `<button class="moodb${S.feel.mood === k ? ' on' : ''}" data-act="feelmood" data-id="${k}" aria-pressed="${S.feel.mood === k}"><span>${e}</span>${l}</button>`).join('')}</div>
+   ${C && C.p.watch ? `<div class="small muted">${esc(C.p.watch)}: Wie war's im Training?</div><div class="moods joint">${JOINT.map(([k, e, l]) => `<button class="moodb${S.feel.joint === k ? ' on' : ''}" data-act="feeljoint" data-id="${k}" aria-pressed="${S.feel.joint === k}"><span>${e}</span>${l}</button>`).join('')}</div>` : ''}
    <label class="field"><span class="small muted">Nachricht an Jonathan (optional)</span><input id="feelNote" maxlength="300" placeholder="z. B. Knie hat leicht gezwickt"></label>
    <button class="btn" data-act="feelsave">Rückmeldung senden</button></div>
   <div class="card hi stack"><div class="label">Trainierte Muskeln</div>${BODY.pair(lv)}${muscleChips(lv)}</div>
@@ -880,9 +905,10 @@ async function finishWorkout(){
   renderOverlay(); document.getElementById('ov').scrollTop = 0; render(); celebrate();
 }
 async function saveFeel(){
-  const S = OV; if (!S.feel.rpe && !S.feel.mood) { toast('Tipp kurz an, wie anstrengend es war.'); return; }
+  const S = OV; if (C.p.watch && !S.feel.joint) { toast(`Tipp noch kurz an: ${C.p.watch}`); return; }
+  if (!S.feel.rpe && !S.feel.mood && !S.feel.joint) { toast('Tipp kurz an, wie anstrengend es war.'); return; }
   const note = (document.getElementById('feelNote') || {}).value || '';
-  const details = {...S.details, feel: {rpe: S.feel.rpe || null, mood: S.feel.mood || null, note: note.trim().slice(0, 300)}};
+  const details = {...S.details, feel: {rpe: S.feel.rpe || null, mood: S.feel.mood || null, note: note.trim().slice(0, 300), ...(S.feel.joint ? {joint: S.feel.joint, part: C.p.watch} : {})}};
   if (S.ref.item) await q(sb.from('checkins').update({details}).eq('item_id', S.ref.item).eq('day', S.ref.day));
   else await q(sb.from('extras').update({details}).eq('id', S.ref.extra));
   C = await loadClient(me.id); closeOverlay(); render(); toast(selfMode ? 'Gespeichert – steht jetzt in deinem Tagebuch.' : 'Danke! Jonathan sieht deine Rückmeldung.');
@@ -953,9 +979,10 @@ function viewCoachEdit(c){
   <div class="stack"><h1>${esc(p.name)}</h1>
   ${(() => { const am = ampel(c); return `<div class="ampelline ${am.lvl}"><i class="adot ${am.lvl}"></i><span>${esc(am.why.join(' · '))}</span></div>`; })()}
   <button class="btn" data-act="startpreview" data-id="${p.id}">App als ${esc(p.name)} ansehen</button>
+  ${jointCard(c)}
   ${diaryCard(c, false)}
   ${coachChecks(c)}
-  ${(c.history || []).length ? `<div class="card stack" style="gap:10px"><div class="label">Letzte Trainings & Rückmeldungen</div>${[...c.history].reverse().slice(0, 6).map(h => { const f = h.details.feel || {}, prs = Object.entries(h.details.prs || {}), sets = (h.details.sets || []).reduce((a, x) => a + (x.done || 0), 0); return `<div class="fb"><div class="row between"><b>${esc(h.title)}</b><span class="small muted">${shortDate(h.day)}</span></div><div class="small muted">${sets} Sätze${f.rpe ? ' · Anstrengung ' + f.rpe + '/10' : ''}${f.mood ? ' · ' + moodOf(f.mood) : ''}${prs.length ? ' · Rekord: ' + prs.map(([ex, r]) => esc(EXMAP[ex] ? EXMAP[ex].name : ex) + ' ' + fmt(r.kg) + ' kg').join(', ') : ''}</div>${f.note ? `<div class="fbnote">„${esc(f.note)}“</div>` : ''}</div>`; }).join('<hr class="sep">')}</div>` : ''}
+  ${(c.history || []).length ? `<div class="card stack" style="gap:10px"><div class="label">Letzte Trainings & Rückmeldungen</div>${[...c.history].reverse().slice(0, 6).map(h => { const f = h.details.feel || {}, prs = Object.entries(h.details.prs || {}), sets = (h.details.sets || []).reduce((a, x) => a + (x.done || 0), 0); return `<div class="fb"><div class="row between"><b>${esc(h.title)}</b><span class="small muted">${shortDate(h.day)}</span></div><div class="small muted">${sets} Sätze${f.rpe ? ' · Anstrengung ' + f.rpe + '/10' : ''}${f.mood ? ' · ' + moodOf(f.mood) : ''}${f.joint ? ' · ' + jointOf(f) : ''}${prs.length ? ' · Rekord: ' + prs.map(([ex, r]) => esc(EXMAP[ex] ? EXMAP[ex].name : ex) + ' ' + fmt(r.kg) + ' kg').join(', ') : ''}</div>${f.note ? `<div class="fbnote">„${esc(f.note)}“</div>` : ''}</div>`; }).join('<hr class="sep">')}</div>` : ''}
   <div class="stats"><div class="stat"><b>${weekRate(c)}%</b><span class="small muted">diese Woche</span></div><div class="stat"><b>${weekMinutes(c)}</b><span class="small muted">aktive Min.</span></div><div class="stat"><b>${streak(c)}</b><span class="small muted">Tage Serie</span></div></div>
   <form class="card stack" data-form="note"><div class="label">Nachricht an ${esc(p.name)}</div><textarea id="noteTxt" rows="3" maxlength="500">${esc(p.coach_note)}</textarea><button class="btn">Nachricht speichern</button></form>
   <div class="card stack"><div class="label">Fertiger Trainingsplan</div><p class="small muted" style="margin:0">Legt den 5-Tage-Split komplett an: Mo Brust + Rücken, Di Beine + Rumpf, Mi Schultern + Arme, Fr Oberkörper, Sa Unterkörper – mit allen Übungen, Sätzen und Wiederholungen. Danach kannst du alles einzeln anpassen.</p><button class="btn ghost" data-act="addsplit">5-Tage-Split anlegen</button></div>
@@ -969,7 +996,7 @@ function viewCoachEdit(c){
   ${bodyCard(c, true)}
   <form class="card stack" data-form="goal"><div class="label">Ziel</div><label class="field"><span class="small muted">Beschreibung</span><input id="gTitle" value="${esc(p.goal_title)}" required placeholder="z. B. 5 kg leichter"></label><div class="formrow"><label class="field"><span class="small muted">Start</span><input id="gStart" inputmode="decimal" value="${p.goal_start == null ? '' : fmt(p.goal_start)}" required></label><label class="field"><span class="small muted">Ziel</span><input id="gTarget" inputmode="decimal" value="${p.goal_target == null ? '' : fmt(p.goal_target)}" required></label><label class="field" style="flex:0 0 80px"><span class="small muted">Einheit</span><input id="gUnit" value="${esc(p.goal_unit)}" required></label></div><button class="btn">Ziel speichern</button>
    ${c.goal.history.length ? `<div class="small muted">Letzte Werte: ${c.goal.history.slice(-4).map(h => `${shortDate(h.date)}: ${fmt(h.value)}`).join(' · ')}</div>` : ''}</form>
-  <form class="card stack" data-form="profile"><div class="label">Kunde</div><div class="formrow"><label class="field"><span class="small muted">Name</span><input id="pName" value="${esc(p.name)}" required></label><label class="field" style="flex:0 0 90px"><span class="small muted">Alter</span><input id="pAge" type="number" min="10" max="99" value="${p.age ?? ''}"></label></div><div class="formrow"><label class="field"><span class="small muted">Betreuung</span><select id="pType">${TYPES.map(t => `<option ${t===p.type_label?'selected':''}>${t}</option>`).join('')}</select></label><label class="field" style="flex:0 0 130px"><span class="small muted">Figur in der App</span><select id="pGender"><option value="m" ${p.gender !== 'w' ? 'selected' : ''}>Mann</option><option value="w" ${p.gender === 'w' ? 'selected' : ''}>Frau</option></select></label></div><button class="btn">Speichern</button></form>
+  <form class="card stack" data-form="profile"><div class="label">Kunde</div><div class="formrow"><label class="field"><span class="small muted">Name</span><input id="pName" value="${esc(p.name)}" required></label><label class="field" style="flex:0 0 90px"><span class="small muted">Alter</span><input id="pAge" type="number" min="10" max="99" value="${p.age ?? ''}"></label></div><div class="formrow"><label class="field"><span class="small muted">Betreuung</span><select id="pType">${TYPES.map(t => `<option ${t===p.type_label?'selected':''}>${t}</option>`).join('')}</select></label><label class="field" style="flex:0 0 130px"><span class="small muted">Figur in der App</span><select id="pGender"><option value="m" ${p.gender !== 'w' ? 'selected' : ''}>Mann</option><option value="w" ${p.gender === 'w' ? 'selected' : ''}>Frau</option></select></label></div><label class="field"><span class="small muted">Körperstelle beobachten (leer = keine Frage nach dem Training)</span><input id="pWatch" maxlength="40" value="${esc(p.watch || '')}" placeholder="z. B. Rechtes Knie"></label><button class="btn">Speichern</button></form>
   <button class="btn link" style="color:var(--danger)" data-act="archive" data-id="${p.id}">Kunde archivieren</button></div>`;
 }
 
@@ -1058,6 +1085,7 @@ document.addEventListener('click', async e => {
     if (a === 'timerskip') { const cb = timer && timer.mode === 'work' ? timer.onDone : null; stopTimer(); if (cb) cb(); return; }
     if (a === 'finish') { await finishWorkout(); return; }
     if (a === 'feelrpe') { const note = (document.getElementById('feelNote') || {}).value; OV.feel.rpe = +id; renderOverlay(); if (note) document.getElementById('feelNote').value = note; return; }
+    if (a === 'feeljoint') { const note = (document.getElementById('feelNote') || {}).value; OV.feel.joint = id; renderOverlay(); if (note) document.getElementById('feelNote').value = note; return; }
     if (a === 'feelmood') { const note = (document.getElementById('feelNote') || {}).value; OV.feel.mood = id; renderOverlay(); if (note) document.getElementById('feelNote').value = note; return; }
     if (a === 'feelsave') { await saveFeel(); return; }
     if (a === 'sharemake') { b.disabled = true; b.textContent = 'Bild wird erstellt …'; const note = (document.getElementById('feelNote') || {}).value; OV.share = await makeShareCard(OV); renderOverlay(); if (note) document.getElementById('feelNote').value = note; return; }
@@ -1148,7 +1176,7 @@ document.addEventListener('submit', async e => {
     }
     if (f === 'code') { const id = e.target.dataset.id, val = v('code-'+id).toUpperCase().replace(/\s+/g, ''); if (!val) return; await q(sb.from('invite_codes').update({code: val}).eq('id', id)); await loadCodes(); toast('Code gespeichert: ' + val); }
     if (f === 'note') { await q(sb.from('profiles').update({coach_note: v('noteTxt')}).eq('id', coachSel)); await refreshCoachClient(coachSel); toast('Nachricht gespeichert'); }
-    if (f === 'profile') { await q(sb.from('profiles').update({name: v('pName'), age: parseInt(v('pAge')) || null, type_label: v('pType'), gender: v('pGender')}).eq('id', coachSel)); await refreshCoachClient(coachSel); toast('Gespeichert'); }
+    if (f === 'profile') { await q(sb.from('profiles').update({name: v('pName'), age: parseInt(v('pAge')) || null, type_label: v('pType'), gender: v('pGender'), watch: v('pWatch').trim()}).eq('id', coachSel)); await refreshCoachClient(coachSel); toast('Gespeichert'); }
     if (f === 'goal') { const s = parseNum(v('gStart')), t = parseNum(v('gTarget')); if (s == null || t == null) { toast('Start und Ziel bitte als Zahl eintragen'); return; } await q(sb.from('profiles').update({goal_title: v('gTitle'), goal_start: s, goal_target: t, goal_unit: v('gUnit')}).eq('id', coachSel)); await refreshCoachClient(coachSel); toast('Ziel gespeichert'); }
     if (f === 'add') { const exs = routineItems(v('aRoutine')); await q(sb.from('plan_items').insert({client_id: coachSel, weekday: +v('aDay'), title: v('aTitle'), kind: v('aKind'), minutes: +v('aMin') || 0, note: v('aNote'), exercises: exs})); await refreshCoachClient(coachSel); toast('Einheit hinzugefügt'); }
   } catch (err) { busy = false; fail(err); }
